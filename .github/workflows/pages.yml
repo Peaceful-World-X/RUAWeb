@@ -35,7 +35,13 @@ jobs:
           python-version: "3.11"
 
       - name: Build static preview site
-        run: python3 setup/build_pages.py _site --external-robosim /RoboSim/
+        run: |
+          if [ "${{ github.repository_owner }}" = "Peaceful-World-X" ]; then
+            ROBOSIM_BASE="/RoboSim/"
+          else
+            ROBOSIM_BASE="https://peaceful-world-x.github.io/RoboSim/"
+          fi
+          python3 setup/build_pages.py _site --external-robosim "$ROBOSIM_BASE"
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

@@ -1672,19 +1672,26 @@ function catalog() {
 
 // The standalone RoboSim preview is optional. Keep the original catalog usable offline.
 let roboSimRoot = 'catalog/robosim/';
+const fallbackRoboSim = () => {
+  const remoteBase = 'https://peaceful-world-x.github.io/RoboSim/';
+  return fetch('/RoboSim/catalog.json', { method: 'HEAD', mode: 'same-origin' })
+    .then((r) => (r.ok ? '/RoboSim/' : Promise.reject()))
+    .catch(() =>
+      fetch(remoteBase + 'catalog.json', { method: 'HEAD' }).then((r) =>
+        r.ok ? remoteBase : Promise.reject(),
+      ),
+    )
+    .then((base) => {
+      roboSimRoot = base;
+      return fetch('preview/robotwin_groups.json', { mode: 'same-origin' }).then((g) =>
+        g.ok ? g.json() : null,
+      );
+    })
+    .catch(() => null);
+};
 const roboSimGroups = fetch(roboSimRoot + 'robotwin_groups.json', { mode: 'same-origin' })
   .then((r) => (r.ok ? r.json() : Promise.reject()))
-  .catch(() =>
-    fetch('/RoboSim/catalog.json', { method: 'HEAD', mode: 'same-origin' })
-      .then((r) => {
-        if (!r.ok) return null;
-        roboSimRoot = '/RoboSim/';
-        return fetch('preview/robotwin_groups.json', { mode: 'same-origin' }).then((g) =>
-          g.ok ? g.json() : null,
-        );
-      })
-      .catch(() => null),
-  );
+  .catch(fallbackRoboSim);
 roboSimGroups.then((groups) => {
   if (groups) {
     $('roboSimLink').href = roboSimRoot + 'index.html?lang=' + locale;
@@ -1705,7 +1712,7 @@ async function readCatalog(key) {
       if (rows.every((task) => byId.has(task.id))) {
         categories.twin = Object.keys(groups);
         // Join by task ID so an independent RoboSim update cannot change runnable tasks.
-        const catalog = await fetch(roboSimRoot + 'catalog.json', { mode: 'same-origin' })
+        const catalog = await fetch(roboSimRoot + 'catalog.json')
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null);
         const previews = new Map(
