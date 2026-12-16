@@ -3073,3 +3073,66 @@ header button {
 [data-theme='dark'] #previewFrame {
   background: #1b1918;
 }
+
+#socket.preview {
+  color: #f3d2a2;
+}
+#socket.preview:before {
+  background: #e9a95c;
+}
+.previewNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: 12px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid #e7c5af;
+  background: #fff3eb;
+  color: #5b3724;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.previewTag {
+  font-weight: 700;
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--orange);
+  color: #fff;
+  white-space: nowrap;
+}
+.previewCopy {
+  flex: 1 1 320px;
+}
+.previewCmd {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: #f5dfd2;
+  color: #7c351c;
+  white-space: nowrap;
+}
+#previewGuide {
+  color: var(--brick);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+#previewGuide:hover {
+  text-decoration: underline;
+}
+[data-theme='dark'] .previewNotice {
+  background: #2f241d;
+  border-color: #6b4734;
+  color: #ebd5c7;
+}
+[data-theme='dark'] .previewCmd {
+  background: #422e22;
+  color: #f6baa0;
+}
+[data-theme='dark'] #previewGuide {
+  color: #f3a17c;
+}

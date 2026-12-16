@@ -480,6 +480,7 @@ app.add_routes(
     ]
 )
 app.router.add_static("/catalog/robosim/", ROOT / "RoboSim/docs")
+app.router.add_static("/preview/", STATIC / "preview")
 app.on_startup.append(startup)
 app.on_shutdown.append(cleanup)
 if __name__ == "__main__":

@@ -11,7 +11,7 @@ const text = (id, v) => ($(id).textContent = v),
 let idSeq = 0;
 function makeId() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return makeId();
+    return crypto.randomUUID();
   }
   if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
     const b = new Uint8Array(16);
@@ -35,6 +35,10 @@ let tasks = [],
   waiting = null,
   occupied = false,
   replaced = false,
+  previewMode = false,
+  previewSeq = 0,
+  previewWarned = false,
+  everConnected = false,
   last = null,
   latest = 0,
   zoom = 0,
@@ -214,6 +218,12 @@ function startRtc() {
 }
 
 async function startContinuous() {
+  if (previewMode) {
+    warnOperator('当前为静态前端预览，无法开启后台连续仿真；请本地部署后运行 bash console.sh start');
+    $('clock').value = 'step';
+    lock();
+    return;
+  }
   if (!connected || !current || busy || current.end) return;
   const ok = await startRtc();
   if (!connected || !current || busy || current.end) return;
@@ -235,13 +245,22 @@ const activeSides = () => (singleArm() ? ['left'] : sides);
 
 // Picker state is independent of the live episode. Task IDs can occur in multiple suites.
 function layoutCount(key, id) {
+  if (previewMode) {
+    if (key === 'dojo') return tasks.find((t) => t.id === id)?.layouts || 1;
+    if (key === 'twin') return catalogs.get('twin')?.find((t) => t.id === id) ? 50 : 0;
+    return catalogs.get(key)?.find((t) => t.id === id) ? 1 : 0;
+  }
   if (key === 'dojo') return dojoAvailable ? tasks.find((t) => t.id === id)?.layouts || 0 : 0;
   if (key === 'twin') return twinAvailable ? 50 : 0;
   const count = isExternal(key) && benchmarks[key]?.tasks?.[id];
   return Number.isSafeInteger(count) && count > 0 ? count : 0;
 }
 const hasStandard = (key) =>
-  isExternal(key) ? benchmarks[key]?.standard === true : key === 'dojo' || key === 'twin';
+  previewMode
+    ? ['dojo', 'twin', 'libero', 'liberopro', 'lab'].includes(key)
+    : isExternal(key)
+      ? benchmarks[key]?.standard === true
+      : key === 'dojo' || key === 'twin';
 const availableTask = (key, id) => connected && layoutCount(key, id) > 0;
 const canLaunch = () => !!selected && availableTask(platformKey, selected);
 
@@ -339,9 +358,11 @@ function indicator() {
   const error =
     !connected || fatal || last?.type === 'error' || (current?.end && current.end !== 'success');
   const moving = busy || waiting !== null || current?.running;
-  const v = !connected
-    ? '连接中断'
-    : fatal
+  const v = previewMode
+    ? '静态预览'
+    : !connected
+      ? '连接中断'
+      : fatal
       ? '仿真异常'
       : busy
         ? work || '执行中'
@@ -356,13 +377,15 @@ function indicator() {
                 : last?.type === 'error'
                   ? '指令未执行'
                   : '等待指令';
-  $('lamp').className = 'lamp ' + (error && !busy ? 'bad' : moving || !current ? 'busy' : 'ready');
+  $('lamp').className =
+    'lamp ' + (previewMode ? 'busy' : error && !busy ? 'bad' : moving || !current ? 'busy' : 'ready');
   text('lamp', v);
 }
 
 function status(msg, ok = false) {
   text('socket', msg);
   $('socket').classList.toggle('ok', ok);
+  $('socket').classList.toggle('preview', previewMode);
 }
 
 function lock() {
@@ -416,7 +439,216 @@ function finishElapsed() {
   if (timing && timing.id === last?.id && waiting === null) stopElapsed(false);
 }
 
+const previewImages = new Map();
+function loadPreviewImage(url) {
+  if (!previewImages.has(url)) {
+    const img = new Image();
+    img.src = url;
+    previewImages.set(
+      url,
+      img.decode().then(() => img),
+    );
+  }
+  return previewImages.get(url);
+}
+
+const defaultPreviewHome = (single) =>
+  single
+    ? { left: [320.0, 0.0, 980.0, 180.0, 0.0, 0.0] }
+    : {
+        left: [-237.8, -110.2, 1024.5, 0.0, 42.0, 90.0],
+        right: [241.6, -108.5, 1024.5, 0.0, 42.0, 90.0],
+      };
+
+const defaultPreviewJoints = () => [0, 28, -42, 0, 14, 0];
+
+async function renderPreviewViews(urls, views, d, first) {
+  try {
+    const imgs = await Promise.all(urls.map(loadPreviewImage));
+    if (!previewMode || d.episode !== episode) return;
+    if (
+      first ||
+      views.length !== (current?.views || defaultViews).length ||
+      views.some((v, i) => v !== (current?.views || defaultViews)[i])
+    ) {
+      setViews(views);
+      clearMeasure();
+    }
+    const canvases = all('.screens canvas');
+    viewRects = imgs.map((im, i) => drawView(canvases[i], im));
+    if ($('zoom').open) zoomImage.getContext('2d').drawImage(canvases[zoom], 0, 0);
+    current = d;
+    showGrid();
+    applyState(d, first, views);
+  } catch {}
+}
+
+function openPreviewTask(cfg, initial = false) {
+  stopElapsed();
+  const nextCfg = {
+    platform: cfg.platform || 'dojo',
+    task: cfg.task || 'stack_bowls_random',
+    seed: Number.isFinite(cfg.seed) ? cfg.seed : 0,
+    standard: !!cfg.standard,
+  };
+  if (nextCfg.platform === 'dojo') delete nextCfg.platform;
+  config = nextCfg;
+  episode = 'preview-' + ++previewSeq;
+  fatal = false;
+  busy = false;
+  waiting = null;
+  last = null;
+  latest = 0;
+  pending = null;
+  clearEpisode();
+  $('picker').close();
+  const key = activePlatform();
+  const single = singleArm(key);
+  const homes = defaultPreviewHome(single);
+  home = {};
+  for (const s of activeSides()) home[s] = homes[s].slice();
+  const taskObj = (key === 'dojo' ? tasks : catalogs.get(key) || []).find(
+    (t) => t.id === config.task,
+  );
+  const taskStill =
+    key === 'dojo'
+      ? null
+      : taskObj?.worldViews?.[0]?.poster || taskObj?.mainPoster || taskObj?.image || null;
+  const urls = taskStill
+    ? [taskStill]
+    : ['preview/cam0.jpg', 'preview/cam1.jpg', 'preview/cam2.jpg'];
+  const views = taskStill ? [nameOf(config.task, key)] : defaultViews.slice();
+  const arms = {};
+  for (const s of activeSides()) {
+    arms[s] = { pose: homes[s].slice(), joints: defaultPreviewJoints(), grip: 100, opening: 100 };
+  }
+  const d = {
+    episode,
+    platform: key,
+    task: config.task,
+    seed: config.seed,
+    standard: config.standard,
+    step: 0,
+    seq: 1,
+    commands: 0,
+    views,
+    images: urls.map(() => ''),
+    arms,
+    instruction:
+      taskObj?.instruction || nameOf(config.task, key),
+    detail: '静态前端预览模式：当前展示默认预览画面与模拟面板状态，如需真实物理仿真请本地部署后启动 bash console.sh start。',
+    judged: false,
+  };
+  loadHome(d);
+  renderPreviewViews(urls, views, d, true);
+  logEvent(
+    initial
+      ? '已进入静态前端预览模式（无后台模型服务），可点击切换视角、缩放测距、试用 1D/2D/6D 面板或浏览任务；如需真实仿真，请本地部署后端。'
+      : '已切换预览任务：' + nameOf(config.task, key) + '（静态预览仅展示前端交互，真实仿真请本地部署后端）',
+    initial ? 'warn' : '',
+    0,
+  );
+}
+
+function enterPreviewMode() {
+  if (previewMode) return;
+  previewMode = true;
+  connected = true;
+  everConnected = true;
+  dojoAvailable = true;
+  twinAvailable = true;
+  preloading = false;
+  rtcAvailable = false;
+  occupied = false;
+  replaced = false;
+  $('previewNotice').hidden = false;
+  status('静态预览 · 需本地部署', false);
+  updatePlatforms();
+  const pickTask =
+    tasks.find((t) => t.id === 'stack_bowls_random')?.id ||
+    tasks.find((t) => t.id === 'stack_blocks')?.id ||
+    tasks[0]?.id ||
+    'stack_bowls_random';
+  openPreviewTask({ task: pickTask, seed: 0, standard: false }, true);
+}
+
+function previewMove(id, data) {
+  if (!current) return;
+  const arms = structuredClone(current.arms);
+  const poses = data.poses || {};
+  const grips = data.grips || {};
+  const target = {};
+  for (const s of activeSides()) {
+    const a = arms[s];
+    if (Array.isArray(poses[s]) && poses[s].length === 6) {
+      if (data.absolute) {
+        a.pose = poses[s].map((v, i) => (Number.isFinite(v) ? v : a.pose[i]));
+      } else {
+        a.pose = a.pose.map((v, i) => v + (Number(poses[s][i]) || 0));
+      }
+      target[s] = a.pose.slice();
+    }
+    if (grips[s] != null && Number.isFinite(Number(grips[s]))) {
+      const g = Math.max(0, Math.min(100, Number(grips[s])));
+      a.grip = g;
+      a.opening = g;
+    }
+  }
+  const nextStep = current.step + 1;
+  const nextSeq = current.seq + 1;
+  const next = {
+    ...current,
+    step: nextStep,
+    seq: nextSeq,
+    commands: (current.commands || 0) + 1,
+    arms,
+  };
+  applyTelemetry(next);
+  const reply = {
+    id,
+    type: 'done',
+    op: 'move',
+    episode,
+    step: nextStep,
+    frameSeq: nextSeq,
+    used: 1,
+    message: '执行完成',
+    target,
+    grips,
+  };
+  receipt(reply);
+  wrist.onReply(reply);
+  wrist.checkFrame();
+  if (!previewWarned) {
+    previewWarned = true;
+    logEvent(
+      '当前无后台模型服务，画面保持默认预览图；如需驱动真实机械臂仿真，请本地运行 bash console.sh start',
+      'warn',
+      nextStep,
+    );
+  }
+}
+
 function send(op, data = {}) {
+  if (previewMode) {
+    if (op === 'open') {
+      openPreviewTask(data);
+      return 'preview-open';
+    }
+    if (op === 'advance' || op === 'pause' || op === 'run') {
+      logEvent('当前为静态前端预览（无后台仿真步进服务），请在本地运行 bash console.sh start', 'warn');
+      lock();
+      return null;
+    }
+    if (op === 'move') {
+      const id = makeId();
+      setTimeout(() => {
+        if (previewMode) previewMove(id, data);
+      }, 35);
+      return id;
+    }
+    return null;
+  }
   if (!connected || ws.readyState !== 1 || (busy && op !== 'pause')) return;
   if (
     op === 'move' &&
@@ -803,12 +1035,19 @@ function applyState(d, first, views) {
     }
     if (waiting !== null && d.step >= waiting) waiting = null;
     finishElapsed();
-    text('stamp', 'STEP ' + String(d.step).padStart(4, '0') + '  ·  布局 ' + d.seed);
+    text(
+      'stamp',
+      previewMode
+        ? 'STEP ' + String(d.step).padStart(4, '0') + '  ·  默认预览图'
+        : 'STEP ' + String(d.step).padStart(4, '0') + '  ·  布局 ' + d.seed,
+    );
     text(
       'result',
-      { success: '已成功', failed: '任务失败', unstable: '场景异常', limit: '已达步数上限' }[
-        d.end
-      ] || '进行中',
+      previewMode
+        ? '仅界面预览'
+        : { success: '已成功', failed: '任务失败', unstable: '场景异常', limit: '已达步数上限' }[
+            d.end
+          ] || '进行中',
     );
     $('result').className = d.end ? (d.end === 'success' ? 'ok' : 'warn') : '';
     const scoring =
@@ -859,7 +1098,8 @@ function applyState(d, first, views) {
 let initialSim = new URLSearchParams(location.search).get('sim');
 
 function connect() {
-  const socket = (ws = new WebSocket('ws://' + location.host + '/ws'));
+  const proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+  const socket = (ws = new WebSocket(proto + location.host + '/ws'));
   socket.onmessage = ({ data }) => {
     if (ws !== socket) return;
     const d = JSON.parse(data);
@@ -904,6 +1144,7 @@ function connect() {
       rtcAvailable = !!d.rtc;
       benchmarks = d.benchmarks || {};
       connected = true;
+      everConnected = true;
       updatePlatforms();
       occupied = false;
       status('服务已连接', true);
@@ -1019,6 +1260,16 @@ function connect() {
     if ($('picker').open) catalog();
     if (!occupied && !replaced) {
       status('断线 · 正在恢复');
+    }
+    if (!everConnected && !previewMode) {
+      fetch('health', { mode: 'same-origin' })
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
+        .then((h) => {
+          if (h?.name === 'RUAWeb') setTimeout(connect, 1200);
+          else enterPreviewMode();
+        })
+        .catch(() => enterPreviewMode());
+      return;
     }
     if (!replaced) setTimeout(connect, occupied ? 2500 : 1200);
   };
@@ -1286,7 +1537,7 @@ function selectTask(id, scroll = false) {
   if (!standard) $('standard').value = 'no';
   $('standard').options[0].textContent = isExternal(platformKey) ? '自由练习' : '自由练习 · 无上限';
   $('standard').options[1].textContent = platformKey === 'twin' ? '官方步数上限' : '标准评测';
-  text('previewHeading', task && !available ? '仅预览' : '任务预览');
+  text('previewHeading', task && (!available || previewMode) ? '仅预览' : '任务预览');
   for (const el of all('#picker .layoutCount'))
     el.hidden = !(native || (available && isExternal(platformKey)));
   if (native || available) text('previewCount', native ? (task?.layouts ?? '—') : count);
@@ -1420,16 +1671,27 @@ function catalog() {
 }
 
 // The standalone RoboSim preview is optional. Keep the original catalog usable offline.
-const roboSimRoot = '/catalog/robosim/';
+let roboSimRoot = 'catalog/robosim/';
 const roboSimGroups = fetch(roboSimRoot + 'robotwin_groups.json', { mode: 'same-origin' })
-  .then((r) => (r.ok ? r.json() : null))
-  .catch(() => null);
+  .then((r) => (r.ok ? r.json() : Promise.reject()))
+  .catch(() =>
+    fetch('/RoboSim/robotwin_groups.json', { mode: 'same-origin' })
+      .then((r) => {
+        if (!r.ok) return null;
+        roboSimRoot = '/RoboSim/';
+        return r.json();
+      })
+      .catch(() => null),
+  );
 roboSimGroups.then((groups) => {
-  if (groups) $('roboSimLink').hidden = false;
+  if (groups) {
+    $('roboSimLink').href = roboSimRoot + 'index.html?lang=' + locale;
+    $('roboSimLink').hidden = false;
+  }
 });
 
 async function readCatalog(key) {
-  const response = await fetch('/catalog/' + key + '.json', { mode: 'same-origin' });
+  const response = await fetch('catalog/' + key + '.json', { mode: 'same-origin' });
   if (!response.ok) throw Error(String(response.status));
   const rows = await response.json();
   if (key === 'twin') {
@@ -1530,6 +1792,7 @@ function updatePlatforms() {
     const total = caps?.catalog ?? catalogs.get(key)?.length;
     const ready =
       connected &&
+      !previewMode &&
       ((key === 'dojo' && dojoAvailable) || (key === 'twin' && twinAvailable) || count > 0);
     button.classList.toggle('available', ready);
     button.querySelector('.availableCount')?.remove();
@@ -2675,6 +2938,24 @@ const phrases = {
   'G2 目标超出关节范围或无可行逆解': 'G2 target outside joint limits or unreachable',
   'RoboLab 原生夹爪只支持全闭 0% 或全开 100%':
     'RoboLab benchmark supports only 0% and 100% opening',
+  '静态预览': 'Static Preview',
+  '静态预览 · 需本地部署': 'Preview · Local deploy required',
+  '当前网页未连接后台仿真模型服务，以下展示默认三视角预览图，支持切换界面、缩放测距、任务浏览与控制面板试操作；如需驱动真实仿真，请本地部署后启动：':
+    'No live simulation backend is connected. Default 3-camera preview frames are shown so you can explore views, zoom/ruler, task picker, and control panels. Deploy locally for live physics:',
+  '本地部署指南 ↗': 'Local Setup Guide ↗',
+  '默认预览图': 'Default preview',
+  '仅界面预览': 'UI preview',
+  '已进入静态前端预览模式（无后台模型服务），可点击切换视角、缩放测距、试用 1D/2D/6D 面板或浏览任务；如需真实仿真，请本地部署后端。':
+    'Entered static UI preview mode (no simulation backend). You can inspect the 3 camera views, measure/zoom, test 1D/2D/6D controls, and browse tasks; deploy locally for live simulation.',
+  '当前无后台模型服务，画面保持默认预览图；如需驱动真实机械臂仿真，请本地运行 bash console.sh start':
+    'No live model/simulation backend connected—camera frames stay on default preview. Run bash console.sh start locally for live robot control.',
+  '当前为静态前端预览，无法开启后台连续仿真；请本地部署后运行 bash console.sh start':
+    'Continuous simulation requires a local backend; run bash console.sh start locally.',
+  '当前为静态前端预览（无后台仿真步进服务），请在本地运行 bash console.sh start':
+    'Physics stepping requires a local backend; run bash console.sh start locally.',
+  '已切换预览任务：': 'Switched preview task: ',
+  '（静态预览仅展示前端交互，真实仿真请本地部署后端）':
+    ' (UI preview only; deploy backend locally for live physics)',
 };
 
 const englishTask = (id) =>
@@ -3165,8 +3446,19 @@ initAppearance();
 initLanguage();
 syncSliders();
 lock();
-fetch('/tasks.json', { mode: 'same-origin' })
-  .then((r) => r.json())
+const isStaticHost =
+  new URLSearchParams(location.search).has('preview') ||
+  location.hostname.endsWith('.github.io') ||
+  location.protocol === 'file:';
+let usedFallbackCatalog = false;
+fetch('tasks.json', { mode: 'same-origin' })
+  .then((r) => (r.ok ? r.json() : Promise.reject()))
+  .catch(() => {
+    usedFallbackCatalog = true;
+    return fetch('preview/tasks.json', { mode: 'same-origin' }).then((r) =>
+      r.ok ? r.json() : Promise.reject(),
+    );
+  })
   .then((data) => {
     tasks = data;
     for (const t of tasks) phrases[t.name] = englishTask(t.id);
@@ -3176,6 +3468,10 @@ fetch('/tasks.json', { mode: 'same-origin' })
     if (catalogKey !== null) {
       status('仅预览');
       showPicker(catalogKey);
-    } else connect();
+    } else if (isStaticHost || usedFallbackCatalog) {
+      enterPreviewMode();
+    } else {
+      connect();
+    }
   })
   .catch(() => warnOperator('任务目录加载失败，请刷新页面'));

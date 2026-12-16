@@ -15,14 +15,14 @@
           document.documentElement.dataset.theme = 'dark';
       } catch {}
     </script>
-    <link rel="stylesheet" href="/style.css" />
-    <link rel="stylesheet" href="/wrist.css" />
-    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="wrist.css" />
+    <link rel="icon" href="icon.svg" />
   </head>
   <body>
     <header>
       <div class="brand">
-        <img width="35" height="35" src="/icon.svg" />
+        <img width="35" height="35" src="icon.svg" />
         <b>RUA<span>Web</span></b>
         <i></i>
         <span id="workspaceTitle">双臂仿真控制台</span>
@@ -54,6 +54,17 @@
       </div>
     </header>
     <main>
+      <div id="previewNotice" class="previewNotice" role="status" hidden>
+        <span class="previewTag">静态预览</span>
+        <span class="previewCopy">当前网页未连接后台仿真模型服务，以下展示默认三视角预览图，支持切换界面、缩放测距、任务浏览与控制面板试操作；如需驱动真实仿真，请本地部署后启动：</span>
+        <code class="previewCmd">bash console.sh start</code>
+        <a
+          id="previewGuide"
+          href="https://github.com/Peaceful-World-X/RUAWeb#quick-start"
+          target="_blank"
+          rel="noopener"
+        >本地部署指南 ↗</a>
+      </div>
       <section class="bar">
         <button id="pick" class="accent">▦　选择任务</button>
         <strong id="task">等待选择</strong>
@@ -482,8 +493,8 @@
         <button class="light" id="clearMeasure" hidden>清除测量</button>
       </div>
     </dialog>
-    <script src="/commands.js"></script>
-    <script src="/wrist.js"></script>
-    <script src="/ui.js"></script>
+    <script src="commands.js"></script>
+    <script src="wrist.js"></script>
+    <script src="ui.js"></script>
   </body>
 </html>
