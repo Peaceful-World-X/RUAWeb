@@ -2965,6 +2965,8 @@ const phrases = {
   '已切换预览任务：': 'Switched preview task: ',
   '（静态预览仅展示前端交互，真实仿真请本地部署后端）':
     ' (UI preview only; deploy backend locally for live physics)',
+  '页面访问次数': 'Page views',
+  '在 GitHub 打开 RUAWeb 并收藏 Star': 'Open RUAWeb on GitHub to star it',
 };
 
 const englishTask = (id) =>
@@ -3484,3 +3486,19 @@ fetch('tasks.json', { mode: 'same-origin' })
     }
   })
   .catch(() => warnOperator('任务目录加载失败，请刷新页面'));
+
+$('visitBadge').addEventListener('error', () => {
+  $('visits').hidden = true;
+});
+(async function loadStars() {
+  const count = $('starCount');
+  try {
+    const response = await fetch('https://api.github.com/repos/Peaceful-World-X/RUAWeb');
+    if (!response.ok) return;
+    const { stargazers_count: stars } = await response.json();
+    if (Number.isInteger(stars) && stars >= 0) {
+      count.textContent = String(stars);
+      count.hidden = false;
+    }
+  } catch {}
+})();

@@ -65,7 +65,7 @@ class Page(HTMLParser):
             if tag == "a" and urlsplit(ref).scheme in ("http", "https"):
                 continue
             if (
-                self.file == SITE / "index.html"
+                self.file in (SITE / "index.html", self.web / "index.html")
                 and fields.get("id") == "visitBadge"
                 and ref.startswith("https://visitor-badge.laobi.icu/badge?")
             ):

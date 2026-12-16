@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="img-src 'self' data: https://peaceful-world-x.github.io; media-src 'self' https://peaceful-world-x.github.io; font-src 'self'"
+      content="img-src 'self' data: https://peaceful-world-x.github.io https://visitor-badge.laobi.icu; media-src 'self' https://peaceful-world-x.github.io; font-src 'self'"
     />
     <title>RUAWeb · Dual-arm workspace</title>
     <script>
@@ -51,6 +51,39 @@
         </div>
         <button id="keyConfig" aria-label="快捷键">⌨　快捷键</button>
         <button id="help">?　操作说明</button>
+        <span id="visits" title="页面访问次数">
+          <img
+            id="visitBadge"
+            src="https://visitor-badge.laobi.icu/badge?page_id=Peaceful-World-X.RUAWeb&amp;left_text=visits&amp;left_color=%236B5B52&amp;right_color=%23D97757"
+            alt="Visits"
+            height="20"
+            referrerpolicy="no-referrer"
+          />
+        </span>
+        <a
+          id="star"
+          href="https://github.com/Peaceful-World-X/RUAWeb"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="在 GitHub 打开 RUAWeb 并收藏 Star"
+        >
+          <svg
+            class="repo-star"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="#E8C99C"
+            stroke="#9B7145"
+            stroke-width="1.6"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="m12 2.6 2.9 6 6.6.95-4.75 4.63 1.12 6.57L12 17.65l-5.87 3.1 1.12-6.57L2.5 9.55l6.6-.95Z" />
+          </svg>
+          <span class="repo-name"><span class="repo-owner">Peaceful-World-X / </span>RUAWeb</span>
+          <span id="starCount" hidden></span>
+        </a>
       </div>
     </header>
     <main>
