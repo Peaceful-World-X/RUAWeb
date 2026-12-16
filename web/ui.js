@@ -1675,11 +1675,13 @@ let roboSimRoot = 'catalog/robosim/';
 const roboSimGroups = fetch(roboSimRoot + 'robotwin_groups.json', { mode: 'same-origin' })
   .then((r) => (r.ok ? r.json() : Promise.reject()))
   .catch(() =>
-    fetch('/RoboSim/robotwin_groups.json', { mode: 'same-origin' })
+    fetch('/RoboSim/catalog.json', { method: 'HEAD', mode: 'same-origin' })
       .then((r) => {
         if (!r.ok) return null;
         roboSimRoot = '/RoboSim/';
-        return r.json();
+        return fetch('preview/robotwin_groups.json', { mode: 'same-origin' }).then((g) =>
+          g.ok ? g.json() : null,
+        );
       })
       .catch(() => null),
   );

@@ -52,6 +52,9 @@ def build(out_dir: Path, external_robosim: str = ""):
             encoding="utf-8",
         )
 
+    groups_src = ROOT / "RoboSim/scripts/robotwin_groups.json"
+    if external_robosim and groups_src.is_file():
+        shutil.copy2(groups_src, out_dir / "preview/robotwin_groups.json")
     site_dir = ROOT / "RoboSim/docs"
     if not external_robosim and (site_dir / "catalog.json").is_file():
         shutil.copytree(site_dir, cat_dir / "robosim", dirs_exist_ok=True)
