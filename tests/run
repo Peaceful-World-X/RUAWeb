@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Use the same interpreter and import paths as the selected RoboDojo instance.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+port=${PORT:-8621}
+box=${BOX:-ruaweb-dojo-$port}
+if (($# == 0)); then
+    echo "Usage: PORT=<test-port> bash tests/run tests/<script>.py [args ...]" >&2
+    exit 2
+fi
+exec docker exec -w "$PWD" "$box" bash scripts/run.sh -u "$@"

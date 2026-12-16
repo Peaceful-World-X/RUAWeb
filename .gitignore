@@ -1,0 +1,17 @@
+# Generated artifacts and local configuration
+/runtime/
+/assets/
+/.venv/
+/.env
+/.env.*
+!/.env.example
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.orig
+*.swp
+.DS_Store
+node_modules/
+**/output/playwright/
+/tests/browser/output/

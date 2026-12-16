@@ -1,0 +1,64 @@
+[
+  {
+    "op": "open",
+    "task": "match_and_pick_from_conveyor",
+    "seed": 8,
+    "standard": true
+  },
+  {
+    "op": "advance",
+    "steps": 268
+  },
+  {
+    "op": "move",
+    "absolute": true,
+    "poses": {
+      "right": [
+        228,
+        -66.5,
+        1094.65,
+        0,
+        80,
+        90
+      ]
+    }
+  },
+  {
+    "op": "advance",
+    "steps": 42
+  },
+  {
+    "op": "move",
+    "absolute": true,
+    "poses": {
+      "right": [
+        228,
+        -66.5,
+        1010.65,
+        0,
+        80,
+        90
+      ]
+    }
+  },
+  {
+    "op": "move",
+    "grips": {
+      "right": 0
+    }
+  },
+  {
+    "op": "move",
+    "absolute": true,
+    "poses": {
+      "right": [
+        228,
+        -66.5,
+        1129.65,
+        0,
+        80,
+        90
+      ]
+    }
+  }
+]

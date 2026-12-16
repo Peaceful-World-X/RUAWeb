@@ -1,0 +1,18 @@
+[submodule "RoboDojo"]
+	path = benchmarks/RoboDojo
+	url = https://github.com/RoboDojo-Benchmark/RoboDojo.git
+[submodule "RoboSim"]
+	path = RoboSim
+	url = https://github.com/Peaceful-World-X/RoboSim.git
+[submodule "RoboTwin"]
+	path = benchmarks/RoboTwin
+	url = https://github.com/RoboTwin-Platform/RoboTwin.git
+[submodule "RoboLab"]
+	path = benchmarks/RoboLab
+	url = https://github.com/NVlabs/RoboLab.git
+[submodule "genie_sim"]
+	path = benchmarks/genie_sim
+	url = https://github.com/AgibotTech/genie_sim.git
+[submodule "LIBERO"]
+	path = benchmarks/LIBERO
+	url = https://github.com/Lifelong-Robot-Learning/LIBERO.git
