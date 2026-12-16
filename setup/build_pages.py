@@ -1,4 +1,4 @@
-"""Build a standalone static RUAWeb bundle for GitHub Pages."""
+"""Build or sync a standalone static RUAWeb bundle for GitHub Pages."""
 
 import argparse
 import json
@@ -25,10 +25,26 @@ def rewrite_media(value, external_prefix):
     return value
 
 
-def build(out_dir: Path, external_robosim: str = ""):
-    if out_dir.exists():
+def clean_dir(out_dir: Path, preserve_git: bool):
+    if not out_dir.exists():
+        out_dir.mkdir(parents=True, exist_ok=True)
+        return
+    if not preserve_git:
         shutil.rmtree(out_dir)
-    shutil.copytree(ROOT / "web", out_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        return
+    for entry in out_dir.iterdir():
+        if entry.name == ".git":
+            continue
+        if entry.is_dir() and not entry.is_symlink():
+            shutil.rmtree(entry)
+        else:
+            entry.unlink()
+
+
+def build(out_dir: Path, external_robosim: str = "", preserve_git: bool = False):
+    clean_dir(out_dir, preserve_git)
+    shutil.copytree(ROOT / "web", out_dir, dirs_exist_ok=True)
     (out_dir / ".nojekyll").write_text("", encoding="utf-8")
 
     dojo = platform_rows("dojo")
@@ -58,7 +74,7 @@ def build(out_dir: Path, external_robosim: str = ""):
     site_dir = ROOT / "RoboSim/docs"
     if not external_robosim and (site_dir / "catalog.json").is_file():
         shutil.copytree(site_dir, cat_dir / "robosim", dirs_exist_ok=True)
-        shutil.copy2(ROOT / "RoboSim/scripts/robotwin_groups.json", cat_dir / "robosim/robotwin_groups.json")
+        shutil.copy2(groups_src, cat_dir / "robosim/robotwin_groups.json")
 
 
 def main():
@@ -67,10 +83,15 @@ def main():
     parser.add_argument(
         "--external-robosim",
         default="",
-        help="Rewrite RoboSim asset URLs to a hosted base path (e.g. /RoboSim/) instead of copying 250MB media.",
+        help="Rewrite RoboSim asset URLs to a hosted base path instead of copying 250MB media.",
+    )
+    parser.add_argument(
+        "--preserve-git",
+        action="store_true",
+        help="Sync into an existing git checkout without removing its .git directory.",
     )
     args = parser.parse_args()
-    build(Path(args.out), args.external_robosim)
+    build(Path(args.out), args.external_robosim, args.preserve_git)
 
 
 if __name__ == "__main__":

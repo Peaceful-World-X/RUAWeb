@@ -1,0 +1,72 @@
+name: Sync to RUAWeb.github.io
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-ruaweb-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source repository
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - name: Initialize RoboSim catalog submodule
+        run: git submodule update --init --depth 1 -- RoboSim
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify frontend assets and command parser
+        run: |
+          node --check web/ui.js web/wrist.js web/commands.js
+          node tests/browser/commands.cjs
+          python3 tests/web_assets.py
+
+      - name: Clone target repository
+        env:
+          TOKEN: ${{ secrets.RUAWEB_DEPLOY_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Missing secret RUAWEB_DEPLOY_TOKEN in Peaceful-World-X/RUAWeb."
+            exit 1
+          fi
+          git clone "https://x-access-token:${TOKEN}@github.com/RUAWeb/RUAWeb.github.io.git" target
+
+      - name: Sync static preview output
+        run: python3 setup/build_pages.py target --external-robosim https://peaceful-world-x.github.io/RoboSim/ --preserve-git
+
+      - name: Push preview site
+        working-directory: target
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -A
+
+          if git diff --cached --quiet; then
+            echo "No changes to deploy."
+            exit 0
+          fi
+
+          git commit -m "Deploy from Peaceful-World-X/RUAWeb"
+          git push origin main
