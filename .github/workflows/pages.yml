@@ -1,4 +1,4 @@
-name: Deploy RUAWeb Preview to GitHub Pages
+name: Deploy Preview to RUAWeb.github.io
 
 on:
   push:
@@ -7,15 +7,13 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: "pages"
+  group: "pages-ruaweb-io"
   cancel-in-progress: true
 
 jobs:
-  build:
+  deploy-preview:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -26,35 +24,31 @@ jobs:
       - name: Initialize RoboSim catalog submodule
         run: git submodule update --init --depth 1 -- RoboSim
 
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
       - name: Build static preview site
+        run: python3 setup/build_pages.py _site --external-robosim https://peaceful-world-x.github.io/RoboSim/
+
+      - name: Push preview output to RUAWeb/RUAWeb.github.io
+        env:
+          DEPLOY_KEY: ${{ secrets.RUAWEB_IO_DEPLOY_KEY }}
         run: |
-          if [ "${{ github.repository_owner }}" = "Peaceful-World-X" ]; then
-            ROBOSIM_BASE="/RoboSim/"
-          else
-            ROBOSIM_BASE="https://peaceful-world-x.github.io/RoboSim/"
+          if [ -z "$DEPLOY_KEY" ]; then
+            echo "::error::Missing secret RUAWEB_IO_DEPLOY_KEY in Peaceful-World-X/RUAWeb."
+            exit 1
           fi
-          python3 setup/build_pages.py _site --external-robosim "$ROBOSIM_BASE"
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          mkdir -p ~/.ssh
+          printf '%s
+' "$DEPLOY_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+          cd _site
+          git init -b main
+          git config user.name "RUAWeb Pages Bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -m "chore: deploy static preview from ${GITHUB_SHA::7}"
+          GIT_SSH_COMMAND="ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes"             git push --force git@github.com:RUAWeb/RUAWeb.github.io.git main
