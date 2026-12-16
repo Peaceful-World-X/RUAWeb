@@ -4,15 +4,17 @@
   </a>
   <h1>RUAWeb</h1>
   <p><a href="../README.md">English</a> · <strong>简体中文</strong></p>
-  <p>统一的多仿真平台双臂与单臂网页交互控制台，接入 6 大实时仿真后端与 862 项任务预览。</p>
+  <p>面向<strong>多仿真环境</strong>的统一机器人网页交互控制台：一个页面串联 6 大实时仿真后端与 862 项任务，提供 <strong>1D 按键 / 2D 坐标板 / 6D 向量</strong> 与 <strong>单步 / 连续</strong> 多方式腕部控制。</p>
   <p>
+    <a href="https://ruaweb.github.io/">🌐 在线预览</a>
+    ·
     <a href="#快速启动">🚀 快速启动</a>
     ·
-    <a href="AI_INSTALL.md">🛠️ AI 环境安装流程</a>
+    <a href="#任务预览">📋 任务预览</a>
+    ·
+    <a href="AI_INSTALL.md">🛠️ AI 环境安装</a>
     ·
     <a href="#腕部控制说明">🎮 腕部控制</a>
-    ·
-    <a href="#验证与测试">✅ 验证与测试</a>
   </p>
   <p>
     <a href="https://github.com/Peaceful-World-X/RUAWeb/stargazers"><img src="https://img.shields.io/github/stars/Peaceful-World-X/RUAWeb?style=flat&amp;label=Stars&amp;labelColor=6b5b52&amp;color=875239" alt="GitHub Stars"></a>
@@ -25,6 +27,9 @@
 </div>
 
 ![RUAWeb 双臂仿真控制台界面预览](assets/preview.png)
+
+- **多仿真环境统一接入**：无缝切换 RoboDojo、RoboTwin 2.0、LIBERO、LIBERO-Pro 2.0、RoboLab 与 RoboColiseum 等后端，自动适配双臂 / 单臂机型与 862 项任务目录，支持 [在线静态界面预览](https://ruaweb.github.io/)。
+- **多控制方式自由切换**：内置 **1D 按键与快捷键**、**2D 平面坐标板**、**6D 向量动作块**（最多 256 步），支持**单步精准追踪**与 **WebRTC / WebSocket 低延迟连续仿真**，配合三视角观测与 100 mm 测距网格。
 
 ## 支持平台
 

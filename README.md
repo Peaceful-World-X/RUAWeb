@@ -4,8 +4,10 @@
   </a>
   <h1>RUAWeb</h1>
   <p><strong>English</strong> · <a href="setup/README.zh-CN.md">简体中文</a></p>
-  <p>A unified dual-arm and single-arm interactive web console for robotic manipulation across 6 live simulation backends and 862 preview tasks.</p>
+  <p>Unified interactive web console across <strong>6 live simulation environments</strong> and 862 tasks, featuring <strong>1D Keys / 2D Pad / 6D Vector</strong> and <strong>Single-step / Continuous</strong> multi-mode controls.</p>
   <p>
+    <a href="https://ruaweb.github.io/">🌐 Live UI Preview</a>
+    ·
     <a href="#quick-start">🚀 Quick Start</a>
     ·
     <a href="#task-preview">📋 Task Preview</a>
@@ -27,6 +29,9 @@
 </div>
 
 ![RUAWeb Dual-Arm Workspace](setup/assets/preview.png)
+
+- **Multi-Simulator Workspace**: Switch seamlessly across RoboDojo, RoboTwin 2.0, LIBERO, LIBERO-Pro 2.0, RoboLab, and RoboColiseum with automatic dual-arm / single-arm adaptation and 862 preview tasks ([try the static UI preview](https://ruaweb.github.io/)).
+- **Multi-Mode Controls**: Switch live between **1D Keys & Shortcuts**, **2D Coordinate Pad**, and **6D Action-Chunk Vector** (up to 256 steps) in **Single-step** or low-latency **WebRTC / WebSocket Continuous** execution alongside 3 camera feeds and a 100 mm ruler grid.
 
 ## Supported Backends
 
